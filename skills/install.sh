@@ -2,7 +2,7 @@
 # 把这些技能装进 Claude Code / Codex / 任何读 SKILL.md 的 agent。
 #
 # Claude Code 用户其实不用跑这个脚本 —— 用插件市场更好（能升级、能卸载）：
-#   /plugin marketplace add qilang-project/qi
+#   /plugin marketplace add qilang-project/qi-skills
 #   /plugin install qilang@qilang
 #
 # 这个脚本是给 Codex 和其它工具用的，做的事就一件：

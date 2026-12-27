@@ -1,9 +1,9 @@
 ---
 name: qi-harness
-description: Build production LLM agents in the Qi (奇语) programming language using qi-harness v0.6+ — observable, retryable, cancellable, panic-isolated, and evaluable agent framework. Supports OpenAI/Anthropic/Gemini native protocols, Anthropic dual-breakpoint prompt caching with split static/dynamic system prompts (`配置动态系统提示`/`配置时间感知`), hierarchical cancellation tokens (`设置取消令牌`/`标准库.取消`), tool crash isolation (`tool_panic`), production guardrails (`启用生产护栏`: micro-compaction, output spill-to-disk, stuck detection, graceful max-step summary), L1-L3 autonomy & approval audit, concurrent subagent fan-out, streaming cancel & in-flight steer, acceptance sensors, multi-model failover routing, graph checkpoints/HITL, vector/graph RAG, MCP client/server, and OTLP tracing. Requires the qi-lang skill for base syntax.
+description: Build production LLM agents in the Qi (奇语) programming language using qi-harness v0.7.1+ — observable, retryable, cancellable, panic-isolated, and evaluable agent framework. Supports OpenAI/Anthropic/Gemini native protocols, Anthropic dual-breakpoint prompt caching with split static/dynamic system prompts (`配置动态系统提示`/`配置时间感知`), hierarchical cancellation tokens (`设置取消令牌`/`标准库.取消`), tool crash isolation (`tool_panic`), production guardrails (`启用生产护栏`: micro-compaction, output spill-to-disk, stuck detection, graceful max-step summary), L1-L3 autonomy & approval audit, concurrent subagent fan-out, streaming cancel & in-flight steer, acceptance sensors, multi-model failover routing, graph checkpoints/HITL, vector/graph RAG, MCP client/server, and OTLP tracing. Requires the qi-lang skill for base syntax.
 metadata:
   author: qilang
-  version: "0.6"
+  version: "1.0.0"
 ---
 
 # qi-harness — Qi 语言 LLM Agent 框架
@@ -25,7 +25,7 @@ metadata:
 ```qi
 导入 Harness::{ 模型配置, 大模型, 配置系统提示, 配置超时, 开启会话, 关闭会话Harness };
 
-变量 配置: 模型配置 = 大模型("https://api.deepseek.com", 密钥, "deepseek-chat");
+变量 配置: 模型配置 = 大模型("https://api.deepseek.com", 密钥, "deepseek-flash");
 // 原生协议快捷构建：Anthropic模型(端点, 密钥, 模型) 默认开启双断点提示缓存；Gemini模型(...) 走原生 generateContent
 配置 = 配置系统提示(配置, "你是简洁的中文助手。");
 配置 = 配置动态系统提示(配置, "当前任务上下文...");   // 与静态前缀分离，不破坏 Prompt Caching
@@ -36,6 +36,8 @@ metadata:
 // 也支持流式链式 Builder（Harness.链式，与自由函数完全等价）：
 //   变量 会话 = 大模型(端点, 密钥, 模型).系统提示("...").时间感知("UTC+8").超时(60).开启会话();
 //   变量 回复 = 创建代理("助手", 会话).最大步数设(15).启用生产护栏().启用只读缓存().添加工具(工具项).运行("...");
+//   链式同样支持 .工具白名单() / .附加会话存储() / .恢复持久会话() / .装备MCP() / .装备MCP全部() / .装备技能库() / .带图问() / .流式运行带事件() / .流式运行转JSON帧()
+// 推荐按领域门面按需导入：Harness.核心 / Harness.可观测 / Harness.MCP / Harness.编排（根入口 Harness 保持兼容）
 // 运行期也可动态更新：设置会话动态系统提示(会话, 新动态)、设置会话取消令牌(会话, 令牌)
 // 用完：关闭会话Harness(会话)  —— 注意是 关闭会话Harness，不是 关闭会话
 ```
@@ -83,6 +85,11 @@ metadata:
 - **工具崩溃隔离**：`派发` 已用 `尝试/捕获` 包裹前钩子、处理器与后钩子；工具内发生下标越界、除零或 `抛出` 时不会崩溃宿主代理，自动返回 `{"error":"tool_panic",...}` 回喂模型自愈。
 - **结构化取消令牌**（`运行取消是否支持() == 1`）：`导入 Harness.运行配置::{创建运行取消令牌, 创建超时运行取消令牌, 创建子运行取消令牌, 触发运行取消, 运行是否已取消, 运行取消原因, 释放运行取消令牌, 配置运行取消令牌};` 配合 `设置取消令牌(代理值, 令牌)` 在 LLM 请求前、流式读取中、工具轮间隙实时中止运行并传播到子令牌。
 - **三态权限门与分级自治**：`设置自治等级(代理值, 1|2|3)`（L1 只读 / L2 需审批 / L3 全自动）、`标注工具风险(代理值, 名, 0|1|2)`（可直接配合语言注解 `工具风险(函数)`）、`设置审批回调`、`审批审计JSON()`。
+- **声明式策略与钩子**：`代理值.宿主策略(TOML)` / `.项目策略(TOML)`，规则键为 `工具`、`路径前缀`、`参数包含`、`动作`（`拒绝` > `审批` > `允许`，写错按 `拒绝`）。路径会归一并解析符号链接；沙箱文件工具传的是相对路径，规则也写相对前缀。`.前置钩子(回调)` / `.后置钩子(回调)` 抛异常时分别拒绝执行、隐藏结果。
+- **规划模式**：`.规划模式()` 只放行只读工具，`.要求计划审批(回调)` + `.提交计划审批(计划)` 通过后用 `.执行模式()` 切换。
+- **工具检索**：`.核心工具(工具)` 常驻，`.延迟工具(工具)` / `.延迟装备MCP(描述符)` 按需激活，`.启用工具检索(上限)` 开启。
+- **文件检查点**：`导入 Harness.文件检查点::{创建检查点管理器, 创建检查点, 回滚到检查点, 强制回滚到检查点, 释放检查点管理器}`，配合 `Harness.文件工具::绑定文件检查点(沙箱句柄, 管理器, 检查点ID)`。回滚会一并撤销其后的检查点；二进制按字节恢复；文件被外部改过时返回 `存在外部冲突`。
+- **沙箱命令**：`导入 Harness.执行器::{默认沙箱配置, 沙箱允许写入, 沙箱允许联网, 沙箱超时}` + `Harness.命令工具::装备沙箱命令工具(代理值, 配置)`。默认只读、断网、60 秒超时，`~/.ssh`、`~/.config` 等凭据目录不可读；需要 macOS `sandbox-exec` 或 Linux `bwrap`，以及 `/usr/bin/perl`，缺失则拒绝执行。
 - **工具化并发子代理**：`注册子代理工具(主代理, "名", "描述", 子配置, 最大步数)`，主代理同轮调用多个子代理自动并发扇出。
 - **运行中引导（Steer）、验收门与多模型故障转移**：`注入引导(代理值, 新指令)`；`设置验收器(代理值, 回调, 最大轮次)`（内置 `验收非空`/`验收合法JSON`/`验收文件存在`/`验收含关键字`/`验收命令成功`）；`创建模型池()` + `添加候选模型` + `路由对话`。
 
@@ -192,7 +199,7 @@ qi-harness **内置 MCP 客户端**（stdio + Streamable HTTP），把外部 MCP
 
 **资源 / 资源模板 / 提示也进代理**：`装备MCP全部(代理值, 描述符)` = `装备MCP` + `装备MCP资源`（工具 `mcp_list_resources` / `mcp_list_resource_templates` / `mcp_read_resource {uri}`）+ `装备MCP提示`（每个 prompt 一个工具 `prompt_<name>`，参数 = 它声明的 arguments，调用时 prompts/get 的 messages 拼成文本）。多台 server 工具名带 `_2` 后缀。
 
-出站：`MCP列出工具`/`MCP调用工具`/`MCP列出资源`/`MCP列出资源模板`/`MCP读取资源`/`MCP列出提示`/`MCP获取提示`/`MCP补全`（全部列表接口均自动跟进 `nextCursor` 翻页）。入站（双向，仅 stdio；握手已完整声明 `sampling`、`elicitation`、`roots`）：`设置采样处理`/`设置询问处理`/`设置根目录`/`取通知`。**agent 循环优先用 stdio**（HTTP 会话绑 TCP 连接，LLM 间隙可能超时断开；HTTP host 须 `localhost`）。完整 API + 一致性矩阵见 [MCP.md](MCP.md)。
+出站：`MCP列出工具`/`MCP调用工具`/`MCP列出资源`/`MCP列出资源模板`/`MCP读取资源`/`MCP列出提示`/`MCP获取提示`/`MCP补全`（全部列表接口均自动跟进 `nextCursor` 翻页）。入站（双向，仅 stdio；握手已完整声明 `sampling`、`elicitation`、`roots`）：`设置采样处理`/`设置询问处理`/`设置根目录`/`取通知`。**agent 循环优先用 stdio**（HTTP 会话绑 TCP 连接，LLM 间隙可能超时断开；HTTP host 须 `localhost`）。完整 API + 一致性矩阵见 [docs/guides/mcp.md](https://github.com/qilang-project/qi-harness/blob/main/docs/guides/mcp.md)。
 
 奇语标准库另有 `标准库.MCP服务器`（qi 反向作为 **MCP server**：注册工具/资源/提示、SSE 推送）——见 `qi/示例/标准库/MCP服务器/`。
 
@@ -311,7 +318,7 @@ g = 添加边(g, "处理", 终点());
 }
 ```
 
-`有检查点(库, 运行ID)` 查是否有未完成运行；完成后检查点自动清除。崩溃续跑用 `运行图持久化`/`恢复运行`（见 `examples/图_崩溃续跑.qi`、`examples/图_检查点HITL.qi`，均无需 LLM）。
+`有检查点(库, 运行ID)` 查是否有未完成运行；完成后检查点自动清除。崩溃续跑用 `运行图持久化`/`恢复运行`（见 `examples/04_workflow_and_agents/图_崩溃续跑.qi`、`examples/04_workflow_and_agents/图_检查点HITL.qi`，均无需 LLM）。
 
 ## 普通 Agent 的 SQLite 持久会话
 
@@ -350,8 +357,8 @@ Agent 配置。`打开内存会话存储()` 使用 SQLite `:memory:`，关闭唯
 
 ## 生命周期与追踪
 
-非流式 `运行`、`简单问`、`结构化运行` 和 `结构化运行严格` 会发 canonical lifecycle v1：
-`agent_start/end`、`turn_start/end`、`llm_start/end`，以及 `运行` 的 `tool_start/end`。
+非流式 `运行`、`简单问`、`结构化运行`、`结构化运行严格` 以及 `流式问` / `流式运行` 均会发 canonical lifecycle v1：
+`agent_start/end`、`turn_start/end`、`llm_start/end`、`tool_start/end` 与 `retry`（事件总线内置互斥锁保护，零订阅者时短路跳过序列化）。
 总线是进程内同步订阅，按注册顺序交付，不能捕获回调 panic。事件模块支持显式 bus 句柄，但 Agent
 当前固定发到默认 bus，尚不能给单个 Agent 注入自定义 bus。
 
@@ -380,8 +387,7 @@ trace/report adapters 是 opt-in，避免和 Agent 仍保留的 legacy 直写 tr
 ```
 
 legacy trace 类型包括 `llm_call` / `llm_response` / `tool_call` / `tool_result` / `error` /
-`done` / `stream_start` / `stream_chunk` / `stream_end`。流式 API 当前只走这套 legacy trace，
-尚未接入 canonical lifecycle。
+`done` / `stream_start` / `stream_chunk` / `stream_end`。流式 API 现已接入 canonical lifecycle（同时保留 legacy trace 兼容）。
 
 ## 跨度树 / 看板 / 指标 / OTLP
 
@@ -473,10 +479,10 @@ qi run cmd/qi-harness.qi -- --db /tmp/sessions.db session branch session-123 ent
 
 ## 质量门禁与限制
 
-仓库根运行 `qi test tests`，保留 suite 的非零退出状态，覆盖全部纯奇语离线套件。GitHub Actions 在 Linux 与 macOS 运行同一门禁；真实 provider smoke test 不在离线门禁内。
+仓库根运行 `qi test tests`，保留 suite 的非零退出状态，覆盖全部纯奇语离线套件。GitHub Actions 在 Linux 运行同一门禁；真实 provider smoke test 不在离线门禁内。
 
-- 自动 retry/usage/budget/lifecycle/session recording 主要覆盖非流式路径。
-- 工具管道无完整 JSON Schema、取消、进度、超时和 panic isolation。
+- 自动预算、lifecycle 事件与连接失败退避重试已覆盖非流式与流式路径（流式已吐字后不重放）；SQLite 会话自动记录覆盖非流式与流式运行。
+- 工具管道已支持 UTF-8 安全 JSON Schema 校验、结构化取消令牌与 `tool_panic` 崩溃隔离；单工具级超时与流式进度回报仍由工具自行控制。
 - lifecycle 有显式 bus，但 Agent 固定使用默认 bus；legacy trace sink、默认报告、服务配置和旧检索兼容 API 仍有进程级默认状态。
 - 文件沙箱、白名单、护栏不是 OS/container 隔离。
 
@@ -535,7 +541,7 @@ qi run cmd/qi-harness.qi -- --db /tmp/sessions.db session branch session-123 ent
 ```
 
 后台跑 HTTP 传输：顶层写 `函数 服务协程(服务: MCP服务, 端口: 整数) { 运行MCP服务_HTTP(服务, "127.0.0.1", 端口); }`
-然后 `启动 服务协程(服务, 端口);`（`启动` 不支持内联闭包）。往返示例 `examples/MCP服务HTTP_往返测.qi`。
+然后 `启动 服务协程(服务, 端口);`（`启动` 不支持内联闭包）。往返示例 `examples/05_mcp_and_skills/MCP服务HTTP_往返测.qi`。
 
 `MCP服务` **没有**从 `Harness.qi` 再导出（它要额外的 runtime FFI），必须指名道姓
 `导入 Harness.MCP服务::{…}`。
@@ -551,8 +557,8 @@ qi run cmd/qi-harness.qi -- --db /tmp/sessions.db session branch session-123 ent
 ## 运行
 
 ```bash
-QI_LLM_KEY=sk-... qi run examples/deepseek测试.qi
-QI_LLM_KEY=sk-... qi run examples/deepseek工具.qi    # 工具调用
-QI_LLM_KEY=sk-... qi run examples/deepseek流式.qi    # 流式
-QI_CHAT_URL=... QI_CHAT_KEY=... QI_VL_MODEL=... qi run examples/带图问答.qi  # 带图问答
+QI_LLM_KEY=sk-... qi run examples/01_quickstart/deepseek测试.qi
+QI_LLM_KEY=sk-... qi run examples/01_quickstart/deepseek工具.qi    # 工具调用
+QI_LLM_KEY=sk-... qi run examples/01_quickstart/deepseek流式.qi    # 流式
+QI_CHAT_URL=... QI_CHAT_KEY=... QI_VL_MODEL=... qi run examples/01_quickstart/带图问答.qi  # 带图问答
 ```

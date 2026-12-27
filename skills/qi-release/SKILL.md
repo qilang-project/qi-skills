@@ -54,7 +54,7 @@ gh run watch $(gh run list --workflow release.yml -L 1 --json databaseId -q '.[0
 流程核对版本、等 CI、发布到注册中心、试装、建 GitHub Release。可以重跑，已有的会跳过：
 `gh workflow run release.yml -f tag=vX.Y.Z`。
 
-没有这个文件时，按 `docs/包管理指南.md` 的「用 GitHub Actions 发布」加上；它调用 `qilang-project/qi/.github/workflows/package-release.yml`，仓库或组织需要 secret `QI_REGISTRY_TOKEN`。
+没有这个文件时，按 [包管理指南](https://github.com/qilang-project/qi/blob/main/docs/包管理指南.md)的「用 GitHub Actions 发布」加上；它调用 `qilang-project/qi/.github/workflows/package-release.yml`，仓库或组织需要 secret `QI_REGISTRY_TOKEN`。
 
 ### 手工发布
 
