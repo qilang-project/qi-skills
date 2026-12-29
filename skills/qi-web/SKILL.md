@@ -1,6 +1,6 @@
 ---
 name: qi-web
-description: Build HTTP servers, web applications and real-time UIs in the Qi (奇语) programming language using the qi-web framework — an Express/Fiber-style router with middleware, route groups, path params ({名} syntax), request/response helpers, redirects, binary-safe file sending and static directories (sendfile), chunked streaming, SSE, sessions/signed cookies, Bearer auth, and a Rust-accelerated hot path. Also covers LiveView-style server-rendered real-time pages (实时块路由带请求, DOM morph patching, structured slot diff, data-click/data-submit/data-change/data-patch bindings, data-hook + data-ignore for third-party JS, 实时异步/实时定时 server-push via per-connection mailboxes, live components, streams, uploads, forms). Use when the user writes Qi web servers, REST APIs, or real-time pages, or asks about 路由, 中间件, handlers, 请求解析, 响应, 发送文件, 静态目录, 会话, 认证, 重定向, LiveView, or 实时页面 in Qi. Requires the qi-lang skill for base language syntax.
+description: Build HTTP servers, web applications and real-time UIs in the Qi (奇语) programming language using the qi-web framework — an Express/Fiber-style router with middleware, route groups, path params ({名} syntax), request/response helpers, redirects, binary-safe file sending and static directories (sendfile), chunked streaming, SSE, sessions/signed cookies, Bearer auth, and a Rust-accelerated hot path. Also covers LiveView-style server-rendered real-time pages (带请求实时块路由, DOM morph patching, structured slot diff, data-click/data-submit/data-change/data-patch bindings, data-hook + data-ignore for third-party JS, 实时异步/实时定时 server-push via per-connection mailboxes, live components, streams, uploads, forms). Use when the user writes Qi web servers, REST APIs, or real-time pages, or asks about 路由, 中间件, handlers, 请求解析, 响应, 发送文件, 静态目录, 会话, 认证, 重定向, LiveView, or 实时页面 in Qi. Requires the qi-lang skill for base language syntax.
 metadata:
   author: qilang
   version: "0.3"
@@ -53,10 +53,10 @@ metadata:
 
 多行续写把 `.方法(...)` 放行首即可。链里可以夹注释行。方法名撞不到保留字（`删除`/`头`/`配置`… 都是普通标识符）。
 
-同名方法按参数个数重载，跟自由函数一样：`实时块路由带请求` 9/10 参、`实时块路由带参数带消息带准入` 9/10 参、`实时语音路由` 5/6 参，多传一个尾参就是长版本。
+同名方法按参数个数重载，跟自由函数一样：`带请求实时块路由` 9/10 参、`带参数消息与准入实时块路由` 9/10 参、`实时语音路由` 5/6 参，多传一个尾参就是长版本。
 框架内部件（`处理请求` / `输出响应` / `处理连接` …）没有方法形式，冒烟测试里照旧写 `处理请求(应用值, 请求值)`。
 
-`运行应用` 里空闲的长连接不占线程，处理函数跑在普通线程上：可以直接查数据库、调大模型、睡眠、流式写、开 WebSocket，卡住的处理函数不会拖慢别的请求。（`运行应用_异步` 现在与它完全相同，只为兼容保留。需要带 `网络::服务连接` 的编译器，即 `2026.12.24-4` 之后的版本。）
+`运行应用` 里空闲的长连接不占线程，处理函数跑在普通线程上：可以直接查数据库、调大模型、睡眠、流式写、开 WebSocket，卡住的处理函数不会拖慢别的请求。（`运行应用_异步` 现在与它完全相同，只为兼容保留。需要带 `网络.服务连接` 的编译器，即 `2026.12.24-4` 之后的版本。）
 
 对外服务把主机配成 `0.0.0.0`：`运行应用` / `运行应用_TLS` 都尊重 `配置` 里的主机。⚠️ 例外：`运行应用_HTTP2` 仍硬编码 127.0.0.1，暂不能对外绑定。
 
@@ -176,7 +176,7 @@ EventSource 断连会自动重连重放——一次性流发 `done` 之类结束
 
 应用值 = 应用值.实时块路由_无鉴权("/", 初始状态, 渲染, 处理事件);   // GET / + WS /ws，不校验登录态
 实时指令(状态, 指令_标题("…"));                          // 渲染帧之后下发；另有 指令_跳转/滚动/事件/提示
-// 字符串版 实时路由_无鉴权 / 实时路由带准入 仅作向后兼容保留，新代码不用
+// 字符串版 实时路由_无鉴权 / 带准入实时路由 / 带准入实时WS路由 仅作向后兼容保留，新代码优先用块路由
 ```
 
 ### 原生 `HTML { ... }` 模板语法
@@ -191,7 +191,7 @@ EventSource 断连会自动重连重放——一次性流发 `done` 之类结束
             <span 如果={计数 > 0} class="qi-badge">运行中</span>  // 条件节点：如果={布尔/整数条件}
             <button disabled={计数 == 0} data-click="减一">-1</button>  // 布尔属性：真输出/假省略
             <ul class="qi-list">
-                <li 对于={项 在 项表} 键={项.id} class="qi-item">   // 循环 + 稳定 data-key
+                <li 遍历={项表 取 项} 键={项.id} class="qi-item">   // 循环 + 稳定 data-key
                     <span>{项.标题}</span>
                     <button class="danger" data-click="删" data-value-id={整数转字符串(项.id)}>删除</button>
                 </li>
@@ -212,7 +212,7 @@ EventSource 断连会自动重连重放——一次性流发 `done` 之类结束
 
 ```qi
 导入 标准库.操作系统 作为 系统;
-导入 Web::{应用, 上下文, HTML块, 创建应用, 实时块路由带请求, 主题};
+导入 Web::{应用, 上下文, HTML块, 创建应用, 带请求实时块路由, 主题};
 
 函数 订阅载荷(上下文值: 上下文) : 字符串 { 返回 "{}"; }
 函数 准入(载荷JSON: 字符串) : 字符串 { 返回 "guest"; }
@@ -230,13 +230,13 @@ EventSource 断连会自动重连重放——一次性流发 `done` 之类结束
     创建应用()
         .配置("127.0.0.1", 43827)
         .静态目录("/static", 系统.当前目录() + "/static")
-        .实时块路由带请求("/", 订阅载荷, 准入, 初始状态,
+        .带请求实时块路由("/", 订阅载荷, 准入, 初始状态,
             渲染, 处理事件, 处理参数, 处理消息, 页面头部)
         .运行();
 }
 ```
 
-**真实应用几乎都用 `实时块路由带请求`**（把结构化 diff + 准入 + URL 参数 + 服务端消息 + 自定义 `<head>` 合成一条；9 参省略 `头部函数`，10 参带 `头部函数`）。WS 路径是路由路径 + `/ws`。
+**真实应用几乎都用 `带请求实时块路由`**（把结构化 diff + 准入 + URL 参数 + 服务端消息 + 自定义 `<head>` 合成一条；9 参省略 `头部函数`，10 参带 `头部函数`；不含首屏 `上下文` 订阅回调的版本用 `带参数消息与准入实时块路由`）。WS 路径是路由路径 + `/ws`。
 
 ### 客户端绑定速查
 
@@ -267,7 +267,7 @@ EventSource 断连会自动重连重放——一次性流发 `done` 之类结束
 
 ```qi
 应用值 = 应用值.实时块路由带消息("/clock", 初始状态, 渲染, 处理事件, 处理消息);
-// 另有 实时块路由带请求（含自定义 <head>/静态样式）、实时WS路由带消息（页面外壳自己写）
+// 另有 带请求实时块路由（含自定义 <head>/静态样式）、实时WS路由带消息（页面外壳自己写）
 
 实时定时(状态, 1000, "滴答", "{}")             // 延迟投给自己；周期要**显式续拍**
 实时自投(状态, "下一步", "{}")                  // 立刻投给自己（把一件事拆成几拍）
@@ -322,7 +322,7 @@ HTML { <form data-change="校验" data-submit="注册">{文本字段(表,"name",
 判据：标签页、筛选、翻页、详情面板 —— 要改 URL（收藏/分享/后退键）但不该重建连接。
 
 ```qi
-应用值 = 应用值.实时块路由带参数("/board", 初始状态, 渲染, 处理事件, 处理参数);
+应用值 = 应用值.带参数实时块路由("/board", 初始状态, 渲染, 处理事件, 处理参数);
 函数 处理参数(状态: 整数, 路径: 字符串, 查询JSON: 字符串) : 整数 { … }   // 对标 handle_params
 取查询(查询JSON, "tab")   取查询整数(查询JSON, "page", 1)                // 值一律是字符串
 HTML { <a data-patch="?tab=x" href="?tab=x">x</a> }                    // href 一起写（右键新开/无 JS）
@@ -372,7 +372,7 @@ HTML { <ul id="msgs" data-ignore></ul> }
 流前插(状态, "msgs", 键, 块)     流删除(状态, "msgs", 键)     流清空(状态, "msgs")
 ```
 
-键就是项的 `data-key`，必须是稳定 id。**列表项内部字段会随状态变**（每项有勾选框）就别用流，用 `对于={}` + 结构化 diff（那条路改一个字段只发一个槽位）。示例 `examples/实时/实时_组件与流.qi`。
+键就是项的 `data-key`，必须是稳定 id。**列表项内部字段会随状态变**（每项有勾选框）就别用流，用 `遍历={}` + 结构化 diff（那条路改一个字段只发一个槽位）。示例 `examples/实时/实时_组件与流.qi`。
 
 ### 实时 JSON 轨（接口 live 化）
 
@@ -403,7 +403,7 @@ SSE 只下行：频道能挂 SSE 订阅者，`频道广播 / 频道指令 / 频�
 （`event: html / commands / json / patch`）。handler 里 `SSE开始 → SSE发送(…, "json", 全量) → 频道SSE保持(频道, topic, 上下文值, 15000)`；
 上行走普通 POST，自己改共享状态再 `频道广播JSON补丁(频道, topic, 旧JSON, 新JSON)`。
 
-差分原语可单独用：`JSON差分(旧, 新)` / `JSON差分按键(旧, 新, "id")` / `JSON应用补丁(原文, 补丁)` / `JSON相等`。
+差分原语可单独用：`JSON差分(旧, 新)` / `按键计算JSON差分(旧, 新, "id")` / `JSON应用补丁(原文, 补丁)` / `JSON相等`。
 示例：`examples/实时/实时JSON_计数器.qi`。
 
 ## RPC（RPC.qi，Connect 协议 JSON 一元）
@@ -457,7 +457,7 @@ Connect 协议 unary + JSON codec（connect-go/connect-es/buf curl 可直连）�
 
 函数 入口() {
     系统.退出程序(创建启动器("我的应用", "一句话说明")
-        .默认地址("127.0.0.1", 8080)              // 主机（HOST）和 端口（PORT）自带
+        .默认地址("127.0.0.1", 43910)              // 主机（HOST）和 端口（PORT）自带
         .配置文件("app.toml", "APP_CONFIG")       // --配置 / -c，TOML 或 .ini
         .路径选项("库", "db,d", "APP_DB", "storage.db_path", "app.db", "数据库路径")
         .开关选项("热重载", "live-reload", "", "server.live_reload", 真, "自动刷新")
@@ -596,7 +596,7 @@ scrape_configs:
 ```qi
 导入 Web::{SQL, 取行, 取首行, 补列};
 
-类型 孩子 { id: 整数, 用户名: 字符串, 备注: 选项<字符串> }
+结构体 孩子 { id: 整数, 用户名: 字符串, 备注: 选项<字符串> }
 
 变量 名单: 数组<孩子> = 取行::<孩子>(
     SQL(库, "SELECT id, 用户名, 备注 FROM 用户 WHERE 班级id = ? AND 状态 = ?").整数(班级id).文本("正常"));
@@ -650,13 +650,14 @@ wrk -t4 -c100 -d10s http://127.0.0.1:6790/
 快速单文件页面可用 `前端应用页(标题, 头部扩展, 主体HTML, 启动脚本)`；外链模式在 HTML 里引入 `<script src="/_qi/qiui-app.js"></script>` 即可。全局暴露 `window.Qi`（别名 `window.qi`），双模共享同一个 Signals 响应式内核：
 
 - **响应式内核**：`Qi.signal` / `Qi.computed` / `Qi.effect` / `Qi.batch` / `Qi.store`（深度 Proxy + `$patch`）
-- **模式 A（HTML 声明式指令）**：`q-scope`、`q-text`、`q-html`、`q-show`、`q-if`、`q-for` + `q-key`、`q-model`、`:class`/`:style`/`:attr`、`@event.prevent.stop.enter.debounce.300`、`q-ref`、`q-link`、`q-component`、`q-cloak`；注册作用域用 `Qi.scope('name', ({ onMount }) => ({ ... }))`（支持 `init()` 与 `onMount(state)` 自动绑定响应式代理）
-- **模式 B（无构建模板组件 + 标准 Web Components）**：
+- **模式 A（HTML 声明式指令 + `{{ expr }}` 插值 + 中英双语 + 模块化拆分）**：`{{ expr }}` 文本插值（自动转义防 XSS、自动解包 Signal，`q-pre`/`奇-原样` 跳过）；完整中英双语指令等价：`q-scope`/`奇-作用域`、`q-text`/`奇-文本`、`q-html`/`奇-富文本`、`q-show`/`奇-显示`、`q-if`/`奇-如果`、`q-for="x in list"`/`奇-循环="项 在 列表"` + `q-key`/`奇-键`、`q-model`/`奇-绑定`、`:class`/`:style`/`:attr`、`@click.prevent`/`@点击.阻止`（含 `.冒泡`/`.自身`/`.一次`/`.回车`/`.退出`/`.防抖.N`）、`q-ref`/`奇-引用`、`q-link`/`奇-链接`、`q-component`/`奇-组件`、`q-include`/`奇-引入`（客户端按需加载局部 HTML 片段，支持 `:q-include` 动态路径、`q-include-skeleton` 占位、`Qi.preloadInclude` / `Qi.clearIncludeCache` 缓存，自动复用父作用域）、`q-skeleton`/`奇-骨架`、`q-cloak`/`奇-遮罩`；服务端 `托管单页应用` 与 `展开页面片段(html, root)` 自动展开 `<!--#include file="..."-->` / `<!--#引入 文件="..."-->` 以及单文件组件 `<!--#component file="components/foo.html"-->` / `<!--#组件 文件="..." 名称="..."-->`（最多 8 层嵌套，防 `..` 路径穿越，零额外 HTTP 请求，且与 `启用骨架屏` / 热重载 / 版本检查无缝叠加）
+- **模式 B（类 Vue 单文件组件 SFC + 模板组件 + Web Components）**：
+  - **类 Vue 单文件组件（`.html`，零构建）**：单文件内直接写 `<template>`（支持 `{{ expr }}` 与中英双语指令）+ `<script>`（`export default { name/名称, props/属性, setup/初始化 }`，同时注入全局 `Qi` 与中文入口 `window.奇`：`奇.信号`/`奇.计算`/`奇.状态`/`奇.定义单文件`/`奇.加载组件`/`奇.提示`）+ `<style scoped>` / `<style 局部>`（自动按 `[data-q-hash]` 作用域隔离，支持 `:host`、`:deep()`、`:global()`、`[data-theme="dark"]` 与 `@media`/`@keyframes`）；支持服务端 `<!--#component-->`/`<!--#组件-->` 内联、`<template q-sfc>`、`Qi.defineSFC` 与客户端异步 `Qi.loadComponent(url)` / `Qi.loadComponents(urls)`（自定义标签名按 HTML 规范需为含连字符的 ASCII 名）
   - `Qi.component('name', (props) => Qi.html\`...\`)`、`Qi.svg\`...\``、`Qi.each(list, keyFn, renderItem)`、`Qi.unsafeHtml(...)`、`Qi.render(view, el)`
-  - `Qi.define('my-tag', (props, { slots, emit, onCleanup }) => Qi.html\`...\`)`：注册 Light DOM 自定义元素（原生继承页面 Tailwind CSS 原子类，支持响应式 `:prop`、默认/具名 `<slot name="...">`、`@event` 与 `disconnectedCallback` 自动销毁）
-  - 内置基础组件：`<qi-card>`、`<qi-badge>`、`<qi-modal>`、`<qi-tabs>`、`<qi-theme-toggle>`、`<qi-agent-message>`（可折叠 AI 思考与工具调用过程 + 渐进 Markdown / GFM 表格正文）
+  - `Qi.define('my-tag', (props, { slots, emit, onCleanup }) => Qi.html\`...\`)` 与 `<template q-define="my-tag" q-props="label,value">` / `Qi.defineTemplate(...)`：Light DOM 自定义元素（原生继承页面 CSS 与 Tailwind，支持任意深度嵌套自定义组件且插槽内完整支持 `{{ expr }}`/`@click`/`:class`/`q-for`/`q-if` 父作用域绑定）
+  - 内置 13 个现代基础组件：`<qi-card>`、`<qi-badge variant="neutral|accent|ok|warn|danger|plain|solid">`、`<qi-modal size="sm|md|lg|xl">`、`<qi-tabs>`、`<qi-segmented>`（分段切换）、`<qi-kpi-group>` + `<qi-kpi>`（细线一体化指标条）、`<qi-popover align="right|left|top-left|top-right">`、`<qi-drawer side="right|left|bottom">`、`<qi-select searchable>`（自定义下拉框，带内缩 SVG 箭头与键盘导航）、`<qi-empty>`（空状态）、`<qi-theme-toggle>`、`<qi-agent-message>`、`<qi-skeleton>`
 - **AI 代理结构化流协议（SSE + WebSocket）**：
-  - 服务端（`Web.代理流`）：`Web::代理SSE流(上下文值, 模型名, 生成器)`、`Web::代理WS路由(应用值, 路径, 处理函数)` 与带 HTTP 握手鉴权的 `Web::代理WS路由带上下文(应用值, 路径, 鉴权函数, 处理函数)`（底层基于 `WS路由带上下文`），统一封装 `meta` / `thought` / `tool_start` / `tool_end` / `delta` / `error` / `done` JSON 帧，可直接接 `Harness::流式运行转JSON帧`
+  - 服务端（`Web.代理流`）：`Web.代理SSE流(上下文值, 模型名, 生成器)`、`Web.代理WS路由(应用值, 路径, 处理函数)` 与带 HTTP 握手鉴权的 `Web.代理WS路由带上下文(应用值, 路径, 鉴权函数, 处理函数)`（底层基于 `WS路由带上下文`），统一封装 `meta` / `thought` / `tool_start` / `tool_end` / `delta` / `error` / `done` JSON 帧，可直接接 `Harness.流式运行转JSON帧`
   - **一行托管单页前端 & JSON 快捷收发**：
     - `应用.托管单页应用("./static", "/api,/metrics")`（或 `应用.托管前端目录("./static")`）：一行自动完成 `启用前端框架()` + `/static` 静态目录（相对路径自动转绝对路径 + 弱 ETag / 304）+ `/` 首页与 History 路由回退（`<目录>/index.html`，`Cache-Control: no-cache`），业务层不再手写 `处理器_首页`
     - 请求读取：`上下文.JSON体()`、`上下文.JSON字符串("key")`、`上下文.JSON整数("key")`、`上下文.JSON浮点("key")`、`上下文.JSON布尔("key")`（单字段自动释放 JSON 句柄）；响应返回：`JSON对象响应(根句柄)` / `上下文.返回JSON对象(根句柄)` 自动序列化并释放句柄
@@ -668,18 +669,22 @@ wrk -t4 -c100 -d10s http://127.0.0.1:6790/
   - `Qi.api` / `Qi.createApi({ onUnauthorized, onError })`：自动带签名 Cookie、解析 `qi-graph` SHACL `400 constraint_violation`、提供响应式 `api.resource()` / `api.action()`
   - `Qi.live('/ws/...')` / `Qi.liveSSE('/sse/...')`：将 `qi-web` 实时 JSON 轨（RFC 6902 JSON Patch）直接封装成响应式 Signal Store
   - `Qi.ai.stream({ url, target })`（渐进 Markdown + Tool Call 进度）与 `Qi.ai.workflow({ runUrl, resumeUrl })`（`qi-harness` HITL 中断/审批恢复状态机）
-- **路由与 UI**：`Qi.createRouter({ mode, routes, beforeEach })`、`Qi.toast(msg, kind)`、`Qi.confirm(msg)`、`Qi.createModal()`
+- **骨架屏选项（骨架屏.qi，首屏零白屏 + 局部组件 + LiveView 助手）**：
+  - **首屏防白屏**：`应用.托管单页应用("./web", "/api").启用骨架屏("dashboard")`（或 `应用.托管单页应用带骨架屏("./web", "/api", "dashboard")`、`前端应用页带骨架屏(...)`、`启动器.骨架屏选项("APP_SKELETON", "dashboard")`），服务端在首屏 HTML 直接内联样式与骨架遮罩并同步识别亮/暗主题，预设支持 `dashboard` / `page` / `card` / `list` / `detail` / 自定义 HTML / `off`；客户端也可单靠 `<html data-qi-skeleton="dashboard">` 开启。默认 `Qi.mount()` 后平滑淡出，加 `<html data-qi-skeleton-manual data-qi-skeleton-timeout="12000">` 可等首屏接口就绪后再调 `Qi.skeleton.hide()`
+  - **局部骨架组件与指令**：`<qi-skeleton :loading="busy" variant="text|rect|circle|card|kpi|table|list|chart" rows="4" cols="4">` 支持独立占位或包裹真实内容平滑切换；`q-skeleton="busy"` 可原地将任意 KPI/文字节点转为骨架块，保留原布局尺寸无抖动
+  - **LiveView / SSR 服务端助手与加载指示器（Indicator）**：`骨架块(宽, 高)`、`骨架圆形(尺寸)`、`骨架文本(行数)`、`骨架卡片(行数)`、`骨架表格(行数, 列数)`、`骨架预设(预设名)`、`加载指示器(文案)`、`骨架指示器(容器ID, 内容)`、`块指示器(块, 选择器)`；LiveView 运行时自带顶部细进度条 `#qi-live-bar`（>120ms 自动浮现，`<html data-qi-indicator="off">` 可关）、`body.qi-busy`、`qi:loading-start` / `qi:loading-stop` 事件以及 `data-indicator="#id"` 定向激活目标骨架/指示器
+- **路由与 UI**：`Qi.createRouter({ mode, routes, beforeEach })`、`Qi.toast(msg, kind)`、`Qi.confirm(msg)`、`Qi.createModal()`、`Qi.skeleton`
 
 ### 会话记录、用户偏好、版本检查
 
 **会话记录（AI历史.qi）**：保存每次 AI 运行的完整过程，失败的也保存。`初始化AI历史表(库)` 建好 `ai_history` 和 `ai_sessions`（已有缺 `error` 列的旧表会补列）。
 
 ```qi
-变量 答: 字符串 = Harness::流式运行转JSON帧(代理值, 提问, 推送);
-变量 会话号: 字符串 = Web::保存AI会话(库, 新建 Web.AI会话 {
+变量 答: 字符串 = Harness.流式运行转JSON帧(代理值, 提问, 推送);
+变量 会话号: 字符串 = Web.保存AI会话(库, 新建 Web.AI会话 {
     用户ID: 用户ID, 类别: "chat", 标签: "", 标题: "", 提问: 提问, 回复: 答, 模型名: 模型名,
-    消息JSON: Web::截取本轮消息(大模型.历史JSON(代理值.会话句柄)),   // 关闭代理 之前取
-    耗时毫秒: 耗时, 错误: Harness::取流式错误(代理值)
+    消息JSON: Web.截取本轮消息(大模型.历史JSON(代理值.会话句柄)),   // 关闭代理 之前取
+    耗时毫秒: 耗时, 错误: Harness.取流式错误(代理值)
 });
 ```
 
@@ -705,5 +710,5 @@ await Qi.prefs.save({ currency: 'CNY', color_scheme: 'red_up' });
 ## 已知边界
 
 - handler 必须返回 `响应`，不能返回裸字符串
-- 跨包导入用 destructure：`导入 Web::{创建应用, 文本, ...}`，逐个列出要用的符号；方法不用导入，导入了类型（`应用`/`上下文`/`响应`）就能点出来
+- 跨包支持命名空间导入（`导入 Web` → `Web.创建应用()`）和解构导入（`导入 Web::{创建应用, 文本, ...}`）；方法不用导入，导入了类型（`应用`/`上下文`/`响应`）就能点出来
 - 结构体字面量一律 `新建 类型{...}`（括号包裹写法已从语言删除，见 qi-lang 技能）
