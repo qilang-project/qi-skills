@@ -284,6 +284,8 @@ qi doc . -o API.md                            # 生成中文 Markdown API 文档
 qi bench 基准.qi                              # -O maximum 预热 + 多轮微基准统计（别名 基准）
 qi doctor 程序.qi --火焰图 out.svg --内存详情  # 环检测 + CPU 火焰图 + 按类型内存剖析（别名 诊断）
 qi debug 程序.qi --memory --profile --stack-trace --lldb  # 调试/按类型内存/CPU剖析/LLDB中文格式化
+qi trace 程序.qi -o out.json                  # CPU/内存/函数调用时间线（别名 追踪；Perfetto 打开）
+qi debug --附加 PID                           # LLDB 附加到运行中的进程
 qi top --地址 http://127.0.0.1:46060          # 终端实时监控 CPU%/RSS/堆类型/协程/热点（别名 监控）
 qi mcp                                        # 启动面向 AI 助手的 stdio MCP 服务器（别名 助手）
 qifmt 文件.qi                      # 格式化代码
